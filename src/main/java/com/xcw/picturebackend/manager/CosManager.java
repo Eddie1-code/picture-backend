@@ -11,7 +11,6 @@ import com.qcloud.cos.model.PutObjectRequest;
 import com.qcloud.cos.model.PutObjectResult;
 import com.qcloud.cos.model.ciModel.persistence.PicOperations;
 import com.xcw.picturebackend.config.CosClientConfig;
-import com.xcw.picturebackend.model.entity.Picture;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
