@@ -109,14 +109,6 @@ public interface UserService extends IService<User> {
     boolean isAdmin(User user);
 
     /**
-     * 用户兑换会员
-     * @param user 当前用户
-     * @param vipCode 会员兑换码
-     * @return 是否兑换成功
-     */
-    boolean exchangeVip(User user, String vipCode);
-
-    /**
      * 当前登录用户的隐私开关查询（6 个布尔位）。
      */
     UserVO getMyPrivacy(HttpServletRequest request);

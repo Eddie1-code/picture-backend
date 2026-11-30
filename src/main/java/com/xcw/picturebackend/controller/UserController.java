@@ -256,21 +256,6 @@ public class UserController {
     }
 
     /**
-     * 兑换会员
-     */
-    @PostMapping("/exchange/vip")
-    public BaseResponse<Boolean> exchangeVip(@RequestBody VipExchangeRequest vipExchangeRequest,
-                                             HttpServletRequest httpServletRequest) {
-        ThrowUtils.throwIf(vipExchangeRequest == null, ErrorCode.PARAMS_ERROR);
-        String vipCode = vipExchangeRequest.getVipCode();
-        User loginUser = userService.getLoginUser(httpServletRequest);
-
-        // 调用 service 层的方法进行会员兑换
-        boolean result = userService.exchangeVip(loginUser, vipCode);
-        return ResultUtils.success(result);
-    }
-
-    /**
      * 查询当前登录用户的隐私设置（6 个布尔位）。
      */
     @GetMapping("/privacy/my")
