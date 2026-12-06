@@ -41,5 +41,6 @@ src/main/resources/application-prod.yml
 *.log
 .env
 .env.*
+!.env.*.example
 ops/release/*.env
 !ops/release/*template*.env

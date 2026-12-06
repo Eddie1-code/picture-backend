@@ -74,3 +74,9 @@ security:
     signature:
       enabled: false
       secret: replace_me_with_any_long_random_string
+
+# ========== 支付宝沙箱（可选） ==========
+# 支付宝配置不写在这里，单独放在 picture-backend/.env.alipay（properties 格式，已被 .gitignore 忽略），
+# application.yml 通过 spring.config.import 自动读取；模板见 .env.alipay.example。
+# 工作目录不是 picture-backend 时，用环境变量 ALIPAY_ENV_FILE 指定 .env.alipay 的绝对路径；
+# 也可以直接设置同名环境变量（ALIPAY_*），优先级高于文件。

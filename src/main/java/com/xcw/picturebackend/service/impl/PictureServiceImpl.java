@@ -38,6 +38,7 @@ import com.xcw.picturebackend.service.PictureService;
 import com.xcw.picturebackend.mapper.PictureMapper;
 import com.xcw.picturebackend.service.SpaceService;
 import com.xcw.picturebackend.service.UserService;
+import com.xcw.picturebackend.service.VipMembershipService;
 import com.xcw.picturebackend.utils.ColorSimilarUtils;
 import com.xcw.picturebackend.utils.ColorTransformUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -121,6 +122,9 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
     @Resource
     private AiTaskTimeoutManager aiTaskTimeoutManager;
 
+    @Resource
+    private VipMembershipService vipMembershipService;
+
     @Value("${aliYunAi.moderation.enabled:false}")
     private boolean moderationEnabled;
 
@@ -144,7 +148,8 @@ public class PictureServiceImpl extends ServiceImpl<PictureMapper, Picture>
         Long spaceId = pictureUploadRequest.getSpaceId();
         // 上传频率限制（仅公共图库，空间上传不限）
         if (spaceId == null && !userService.isAdmin(loginUser)) {
-            boolean isVip = "vip".equals(loginUser.getUserRole());
+            // 有效会员（vip 且未过期）每天 200 张，其余 50 张
+            boolean isVip = vipMembershipService.isVipActive(loginUser, new Date());
             int dailyLimit = isVip ? 200 : 50;
             if (!rateLimitManager.checkRateLimit(loginUser.getId(), "picture:upload:rate:", 1, 1)) {
                 throw new BusinessException(ErrorCode.TOO_MANY_REQUEST, "上传过于频繁，请稍后再试");

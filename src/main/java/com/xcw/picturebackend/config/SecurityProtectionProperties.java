@@ -146,6 +146,11 @@ public class SecurityProtectionProperties {
         private List<String> protectedPathPrefixes = new ArrayList<>();
 
         /**
+         * 排除路径前缀：支付回调没有 User-Agent，需要豁免空 UA 拦截
+         */
+        private List<String> excludePathPrefixes = new ArrayList<>();
+
+        /**
          * 可疑 UA 关键字（小写匹配）
          */
         private List<String> blockedUserAgentKeywords = new ArrayList<>();

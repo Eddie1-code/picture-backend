@@ -109,7 +109,14 @@ public class SecurityProtectionInterceptor implements HandlerInterceptor {
 
     private void checkCrawler(String path, String clientIp, String userId, String userAgent) {
         SecurityProtectionProperties.Crawler crawler = securityProtectionProperties.getCrawler();
-        if (!crawler.isEnabled() || !shouldProtectPath(path, crawler.getProtectedPathPrefixes())) {
+        if (!crawler.isEnabled()) {
+            return;
+        }
+        // 支付回调等机器回调没有 UA，按排除列表豁免
+        if (isStrictPath(path, crawler.getExcludePathPrefixes())) {
+            return;
+        }
+        if (!shouldProtectPath(path, crawler.getProtectedPathPrefixes())) {
             return;
         }
         if (crawler.isBlockEmptyUserAgent() && StrUtil.isBlank(userAgent)) {

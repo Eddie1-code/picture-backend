@@ -66,3 +66,8 @@ security:
       enabled: true
       # 必须与前端构建时的 VITE_SIGNATURE_SECRET 完全一致
       secret: ${SIGNATURE_SECRET}
+
+# 支付宝：生产必须显式决定开关，不给默认值。
+# 其余 alipay.* 项沿用 application.yml 的 ${ALIPAY_*} 占位，由启动检查兜底（缺项直接启动失败）。
+alipay:
+  enabled: ${ALIPAY_ENABLED}

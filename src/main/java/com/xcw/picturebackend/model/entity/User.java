@@ -60,11 +60,6 @@ public class User implements Serializable {
     private Date vipExpireTime;
 
     /**
-     * 会员兑换码
-     */
-    private String vipCode;
-
-    /**
      * 会员编号
      */
     private String vipNumber;
