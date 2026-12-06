@@ -6,8 +6,10 @@ import com.xcw.picturebackend.exception.ThrowUtils;
 import com.xcw.picturebackend.mapper.UserMapper;
 import com.xcw.picturebackend.model.entity.User;
 import com.xcw.picturebackend.model.enums.UserRoleEnum;
+import com.xcw.picturebackend.service.VipGrantResult;
 import com.xcw.picturebackend.service.VipMembershipService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.util.Date;
@@ -43,5 +45,36 @@ public class VipMembershipServiceImpl implements VipMembershipService {
                 .and(wrapper -> wrapper.isNull("vipExpireTime").or().le("vipExpireTime", now))
                 .set("userRole", UserRoleEnum.USER.getValue());
         return userMapper.update(null, updateWrapper);
+    }
+
+    @Override
+    public Date calculateExpireTime(Date currentExpireTime, Date now, int durationDays) {
+        ThrowUtils.throwIf(now == null, ErrorCode.PARAMS_ERROR, "当前时间不能为空");
+        ThrowUtils.throwIf(durationDays < 1, ErrorCode.PARAMS_ERROR, "套餐天数必须大于 0");
+        // 已过期或从未开通：从 now 算起；仍在有效期内：从原到期时间算起
+        long base = currentExpireTime != null && currentExpireTime.after(now)
+                ? currentExpireTime.getTime()
+                : now.getTime();
+        return new Date(base + durationDays * 24L * 60 * 60 * 1000);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public VipGrantResult grantVip(Long userId, int durationDays, Date now) {
+        ThrowUtils.throwIf(userId == null, ErrorCode.PARAMS_ERROR, "用户 ID 不能为空");
+        User user = userMapper.selectByIdForUpdate(userId);
+        ThrowUtils.throwIf(user == null, ErrorCode.NOT_FOUND_ERROR, "用户不存在");
+
+        Date before = user.getVipExpireTime();
+        Date after = calculateExpireTime(before, now, durationDays);
+
+        UpdateWrapper<User> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", userId).set("vipExpireTime", after);
+        // 管理员只延长到期时间，不改角色
+        if (!UserRoleEnum.ADMIN.getValue().equals(user.getUserRole())) {
+            updateWrapper.set("userRole", UserRoleEnum.VIP.getValue());
+        }
+        userMapper.update(null, updateWrapper);
+        return new VipGrantResult(before, after);
     }
 }

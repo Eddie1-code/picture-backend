@@ -30,4 +30,26 @@ public interface VipMembershipService {
      * @return 降级人数
      */
     int downgradeExpiredVips(Date now);
+
+    /**
+     * 计算开通后的到期时间：max(当前到期时间, now) + 套餐天数。
+     * 当前到期时间为空或已过期时从现在算起；仍在有效期内时从原到期时间算起。
+     *
+     * @param currentExpireTime 当前到期时间，可为空
+     * @param now               当前时间
+     * @param durationDays      套餐天数
+     * @return 开通后的到期时间
+     */
+    Date calculateExpireTime(Date currentExpireTime, Date now, int durationDays);
+
+    /**
+     * 开通会员：锁住用户行，叠加到期时间；非管理员把角色设为 vip，管理员角色不变。
+     * 必须在事务内调用。
+     *
+     * @param userId       用户 ID
+     * @param durationDays 套餐天数
+     * @param now          当前时间
+     * @return 开通前后的到期时间
+     */
+    VipGrantResult grantVip(Long userId, int durationDays, Date now);
 }
