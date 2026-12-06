@@ -126,7 +126,7 @@ picture/
 ### 2) 账号与社交
 
 - 用户体系：注册、登录（Sa-Token）、个人资料编辑、头像上传。
-- 会员系统：VIP 兑换码机制，到期自动降级。
+- 会员系统：支付宝支付开通（沙箱联调中）。
 - 账号安全：邮箱绑定、忘记密码、图形验证码、密码修改。
 - 关系网络：关注 / 粉丝、互关检测、隐私开关（允许私聊 / 关注 / 展示列表）。
 - 社交互动：点赞、收藏、评论（两级评论结构，支持回复）。
@@ -202,7 +202,8 @@ graph TB
         PictureSvc[PictureService]
         PostSvc[PostService]
         SocialSvc[Like / Favorite / Comment / Follow / Chat / Notify]
-        UserSvc[UserService + VIP + Email]
+        UserSvc[UserService + Email]
+        VipSvc[VIP 会员 + 支付宝支付]
         ReviewSvc[ContentReviewService]
     end
 
@@ -213,6 +214,7 @@ graph TB
         Sharding[ShardingSphere 分片]
         COS[Tencent COS 对象存储]
         AI[阿里云 AI 审核 / 扩图]
+        Alipay[支付宝开放平台]
     end
 
     subgraph DataLayer [存储层]
@@ -226,12 +228,14 @@ graph TB
     Controllers --> PostSvc
     Controllers --> SocialSvc
     Controllers --> UserSvc
+    Controllers --> VipSvc
     PictureSvc --> Cache
     PictureSvc --> COS
     PictureSvc --> AI
     PictureSvc --> ReviewSvc
     PostSvc --> Cache
     PostSvc --> ReviewSvc
+    VipSvc --> Alipay
     SocialSvc --> Stream
     SocialSvc --> Lock
     PictureSvc --> Sharding
@@ -303,12 +307,33 @@ mysql -u root -p picture < picture-backend/sql/migration_add_email.sql
 
 ### 3. 配置本地环境
 
-编辑 `picture-backend/src/main/resources/application-local.yml`：
+后端：复制模板再填自己的密钥。`application-local.yml` 已被 `.gitignore` 忽略，不会误提交。
 
-- COS：`secretId`、`secretKey`、`bucket`、`region`
-- 阿里云 AI：`secretId`、`apiKey`（审核 + 扩图）
-- 签名密钥：`security.signature.secret`
-- MySQL / Redis 连接信息
+```bash
+cd picture-backend/src/main/resources
+cp application-local.yml.example application-local.yml
+# Windows PowerShell: Copy-Item application-local.yml.example application-local.yml
+```
+
+需要填写的项：
+
+- COS：`cos.client.host`、`secretId`、`secretKey`、`region`、`bucket`
+- 阿里云 AI：`aliYunAi.apiKey`（图片审核 + AI 扩图）
+- 签名密钥：`security.protection.signature.secret`
+- MySQL / Redis / 邮件 连接信息
+
+前端：仅在需要联调接口签名时才用得上。
+
+```bash
+cd picture-frontend
+cp .env.example .env.local
+```
+
+> **不建 `application-local.yml` 也能启动**：`application.yml` 里已内置假占位值，但 COS 上传、AI 扩图等依赖真实密钥的功能会失败。
+>
+> **接口签名本地默认关闭**（模板里 `security.protection.signature.enabled: false`）。若改成 `true`，前端 `.env.local` 的 `VITE_SIGNATURE_SECRET` 必须与后端 secret 完全一致，否则登录、注册、上传等接口会返回 403。
+>
+> **真实密钥只放在被 gitignore 的文件或环境变量里**，不要提交，也不要贴进聊天工具、issue 或截图。
 
 ### 4. 启动后端
 
@@ -408,10 +433,18 @@ npm run openapi
 - 检查 Redis 是否可连接。
 - 排查 Redis Stream 消费链路：Group 是否存在、是否有 pending 消息堆积。
 
-### Q5：后端启动报 COS / AI 连接异常
+### Q5：后端启动报 COS / AI 相关异常
 
-- 本地开发时需激活 `local` profile，并填写 `application-local.yml` 中的第三方服务密钥。
-- 若无需 COS 或 AI 功能，可暂时注释对应配置项。
+- 启动时报 `Access key cannot be null.` / `Secret key cannot be null.`，说明 `cos.client.secretId`、`secretKey` 读到了空值。COS 客户端是启动时创建的，**不要把 `cos.client` 配置整段注释掉**，注释掉只会让它必崩。`application.yml` 已内置假占位值，保持不注释即可启动。
+- 启动时报 `Could not resolve placeholder 'aliYunAi.apiKey'`，同理说明该项被删掉或注释了，保留 `application.yml` 里的占位即可。
+- 上传图片、AI 扩图报错但启动正常，属预期：占位密钥调不通真实服务。按「配置本地环境」一节复制 `application-local.yml.example` 并填入真实密钥，以 `local` profile 启动。
+
+### Q6：登录 / 注册 / 上传返回 403「签名参数缺失」或「签名校验失败」
+
+后端接口签名默认开启，而前端只有读到 `VITE_SIGNATURE_SECRET` 时才会带上签名头，两端不一致就会被拦。二选一：
+
+- 本地调试：复制 `application-local.yml.example`（其中 `security.protection.signature.enabled` 已设为 `false`），以 `local` profile 启动。
+- 联调签名：后端设为 `true`，并让前端 `.env.local` 的 `VITE_SIGNATURE_SECRET` 与后端 `security.protection.signature.secret` 取值完全一致。
 
 ---
 

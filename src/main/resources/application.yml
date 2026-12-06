@@ -22,7 +22,7 @@ spring:
     database: 1
     host: 127.0.0.1
     port: 6379
-    password: 123456
+    ##password: 123456
     timeout: 10s
     connect-timeout: 5000
   # session 配置
@@ -143,3 +143,28 @@ app:
     rate-limit:
       send-per-ip-per-hour: 5
       verify-per-account-per-day: 5
+
+# ========== 第三方服务配置 ==========
+# 以下均为「假占位值」，仅保证 git clone 后零配置即可启动。
+# 真实密钥请二选一，切勿写入本文件（本文件已入库）：
+#   1. 复制 application-local.yml.example 为 application-local.yml 后填写（该文件已被 .gitignore 忽略）
+#   2. 设置同名环境变量（变量名见下方 ${} 内，与 ops/release/prod-env-template.env 保持一致）
+
+# 腾讯云 COS 对象存储
+cos:
+  client:
+    host: ${COS_HOST:http://localhost}
+    secretId: ${COS_SECRET_ID:local-placeholder}
+    secretKey: ${COS_SECRET_KEY:local-placeholder}
+    # 占位也使用合法的地域简称，避免 COS SDK 构造 Region / 拼接 endpoint 时抛异常
+    region: ${COS_REGION:ap-guangzhou}
+    bucket: ${COS_BUCKET:local-placeholder-bucket}
+    cdn-domain: ${COS_CDN_DOMAIN:}
+
+# 阿里云 AI（DashScope：图片审核 + AI 扩图）
+aliYunAi:
+  apiKey: ${ALIYUN_AI_API_KEY:local-placeholder}
+  moderation:
+    # 本地默认关闭图片审核，避免占位 apiKey 调用真实接口报错
+    enabled: ${ALIYUN_AI_MODERATION_ENABLED:false}
+    auto-pass: ${ALIYUN_AI_MODERATION_AUTO_PASS:false}

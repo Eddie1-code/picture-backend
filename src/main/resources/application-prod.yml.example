@@ -1,0 +1,68 @@
+# ============================================================
+# 生产环境配置模板
+#
+# 用法：
+#   cp application-prod.yml.example application-prod.yml
+#   java -jar picture-backend-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod
+#
+# 本文件刻意只写 ${VAR} 而不给默认值：生产环境缺任何一个变量都应该启动失败，
+# 而不是静默回落到 application.yml 里的假占位值继续跑。
+#
+# 变量取值请参考并复制 ops/release/prod-env-template.env，
+# 两边的变量名必须保持同步，改动其一时请同时更新另一处。
+#
+# 安全须知：application-prod.yml 已被 .gitignore 忽略（picture-backend/.gitignore 第 38 行），
+# 真实密钥只应存在于服务器的运行时环境变量或该忽略文件中。
+# ============================================================
+
+spring:
+  datasource:
+    url: ${MYSQL_URL}
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
+  redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT}
+    password: ${REDIS_PASSWORD}
+    connect-timeout: ${REDIS_CONNECT_TIMEOUT_MS}
+  mail:
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+
+# 生产关闭接口文档，避免暴露全部接口结构
+knife4j:
+  enable: false
+
+mybatis-plus:
+  configuration:
+    # 生产不打印 SQL，换成 NoLoggingImpl 降低日志量与信息泄露面
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+app:
+  password-reset:
+    # 用于拼接邮件里的密码重置链接，必须是线上前端域名
+    frontend-url: ${FRONTEND_URL}
+
+cos:
+  client:
+    host: ${COS_HOST}
+    secretId: ${COS_SECRET_ID}
+    secretKey: ${COS_SECRET_KEY}
+    region: ${COS_REGION}
+    bucket: ${COS_BUCKET}
+    cdn-domain: ${COS_CDN_DOMAIN}
+
+aliYunAi:
+  apiKey: ${ALIYUN_AI_API_KEY}
+  moderation:
+    # 生产开启图片审核
+    enabled: true
+    # 审核接口异常时不自动放行，转人工复审
+    auto-pass: false
+
+security:
+  protection:
+    signature:
+      enabled: true
+      # 必须与前端构建时的 VITE_SIGNATURE_SECRET 完全一致
+      secret: ${SIGNATURE_SECRET}
