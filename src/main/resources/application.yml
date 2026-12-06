@@ -11,6 +11,10 @@ server:
 spring:
   application:
     name: picture-backend
+  # 支付宝本地配置：读取 picture-backend/.env.alipay（properties 格式，已被 .gitignore 忽略）。
+  # 文件不存在时跳过；系统环境变量优先级更高；可用 ALIPAY_ENV_FILE 指定其他路径。
+  config:
+    import: optional:file:${ALIPAY_ENV_FILE:./.env.alipay}[.properties]
     # 数据库连接池配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -120,6 +124,13 @@ sa-token:
 
 security:
   protection:
+    # 支付宝回调没有 User-Agent，且是服务器到服务器的高频重试，需要豁免空 UA 拦截和全局限流
+    rate-limit:
+      exclude-path-prefixes:
+        - /api/pay/alipay/notify
+    crawler:
+      exclude-path-prefixes:
+        - /api/pay/alipay/notify
     signature:
       enabled: true
       secret: ${SIGNATURE_SECRET:change-this-sign-secret}
@@ -168,3 +179,49 @@ aliYunAi:
     # 本地默认关闭图片审核，避免占位 apiKey 调用真实接口报错
     enabled: ${ALIYUN_AI_MODERATION_ENABLED:false}
     auto-pass: ${ALIYUN_AI_MODERATION_AUTO_PASS:false}
+
+# ========== 会员套餐 ==========
+# 价格单位元，字符串形式、最多两位小数；id 只允许小写字母、数字和连字符。
+# admin-only 为 true 的套餐仅管理员可见、可买（内部测试用）。
+# 权益文案只写已实现的两项，避免承诺未上线的能力。
+vip:
+  plans:
+    - id: month
+      name: 栖图月度会员
+      price: "9.90"
+      duration-days: 30
+      benefits:
+        - 公共图库每天可上传 200 张
+        - 专属 VIP 标识
+    - id: year
+      name: 栖图年度会员
+      price: "68.00"
+      duration-days: 365
+      benefits:
+        - 公共图库每天可上传 200 张
+        - 专属 VIP 标识
+    - id: internal-test
+      name: 内部测试会员
+      price: "0.01"
+      duration-days: 1
+      admin-only: true
+      benefits:
+        - 公共图库每天可上传 200 张
+        - 专属 VIP 标识
+
+# ========== 支付宝支付（沙箱联调） ==========
+# 总开关默认关闭；打开后启动时校验配置，缺项直接启动失败。
+# 密钥只放在 .env.alipay 或环境变量里，不写入本文件（本文件已入库）。
+# 变量说明见 .env.alipay.example 和 ops/release/prod-env-template.env。
+alipay:
+  enabled: ${ALIPAY_ENABLED:false}
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+  app-id: ${ALIPAY_APP_ID:}
+  seller-id: ${ALIPAY_SELLER_ID:}
+  app-private-key: ${ALIPAY_APP_PRIVATE_KEY:}
+  public-key: ${ALIPAY_PUBLIC_KEY:}
+  app-public-key: ${ALIPAY_APP_PUBLIC_KEY:}
+  notify-url: ${ALIPAY_NOTIFY_URL:}
+  return-url: ${ALIPAY_RETURN_URL:}
+  sandbox-seller-account: ${ALIPAY_SANDBOX_SELLER_ACCOUNT:}
+  sandbox-buyer-account: ${ALIPAY_SANDBOX_BUYER_ACCOUNT:}

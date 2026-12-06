@@ -142,6 +142,20 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+        <!-- 支付宝 SDK：沙箱支付（Maven Central 当前最新版，精确锁定）
+             https://central.sonatype.com/artifact/com.alipay.sdk/alipay-sdk-java -->
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+            <version>4.40.1026.ALL</version>
+            <exclusions>
+                <!-- 日志门面交给 Spring 的 spring-jcl，避免 commons-logging 1.1.1 参与依赖仲裁 -->
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
     </dependencies>
 
     <dependencyManagement>
